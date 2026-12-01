@@ -121,8 +121,15 @@ function ClientDetail() {
   }, [statusLog, statusTimeline, client]);
 
   async function markPaid(inv: Invoice) {
+    const previous = inv.status;
+    if (previous === "Paid") return;
+    setInvoices((prev) => prev.map((row) => (row.id === inv.id ? { ...row, status: "Paid" } : row)));
     const { error } = await supabase.from("invoices").update({ status: "Paid" } as never).eq("id", inv.id);
-    if (error) { toast.error(error.message); return; }
+    if (error) {
+      setInvoices((prev) => prev.map((row) => (row.id === inv.id ? { ...row, status: previous } : row)));
+      toast.error(error.message);
+      return;
+    }
     toast.success(`Invoice ${formatInvoiceNumber(inv.invoice_number)} marked paid`);
     load();
   }

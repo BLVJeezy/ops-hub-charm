@@ -174,8 +174,17 @@ function Invoices() {
   }, [rows, creditsByInvoice]);
 
   async function markStatus(r: Row, status: string) {
+    const previous = r.status;
+    if (previous === status) return;
+    setRows((prev) => prev.map((row) => (row.id === r.id ? { ...row, status } : row)));
     const { error } = await supabase.from("invoices").update({ status } as never).eq("id", r.id);
-    if (error) toast.error(error.message);
+    if (error) {
+      setRows((prev) => prev.map((row) => (row.id === r.id ? { ...row, status: previous } : row)));
+      toast.error(error.message);
+      return;
+    }
+    toast.success(`Status → ${status}`);
+    load();
   }
 
   function downloadPdf(r: Row) {
